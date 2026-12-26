@@ -1,0 +1,25 @@
+# Runtime state and logs
+backend/run/
+*.log
+*.pid
+
+# Archives and prebuilt patch artifacts
+*.zip
+app-win-*.asar.gz
+
+# Local backups
+*.bak
+*.bak-*
+*.backup
+
+# Legacy user-specific files kept local only
+TUTORIAL.md
+START-HERE.txt
+Play-Lunar.bat
+Play-Lunar.ps1
+Play-Lunar.vbs
+Friend-Enable-SSH.ps1
+
+# Python
+__pycache__/
+*.pyc
