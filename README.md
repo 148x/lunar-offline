@@ -274,12 +274,42 @@ Lunar exposes Discord RPC through `discord-ipc-0`. It works with Discord desktop
 
 ## 5. Rerun and maintenance
 
+### Linux one-command repair: `lunar-fix`
+
+After running `linux/Setup-LunarClient.sh`, the setup installs `~/.local/bin/lunar-fix` (a symlink to `linux/Fix-LunarOffline.sh`). If you cloned manually without setup, install it with:
+
+```bash
+chmod +x linux/Fix-LunarOffline.sh
+ln -sfn "$PWD/linux/Fix-LunarOffline.sh" ~/.local/bin/lunar-fix
+lunar-fix
+```
+
+Run it before opening Lunar Client:
+
+```bash
+lunar-fix          # repair + verify; safe to run every time
+lunar-fix status   # diagnostics only, no changes
+lunar-fix play     # stop Lunar, repair/update, reopen patched launcher
+lunar-fix logs     # backend service journal
+```
+
+What `lunar-fix` checks and repairs:
+
+- Starts `LunarFake` on `0.0.0.0:443` and installs/enables the systemd user service `lunar-offline-backend.service`, so the backend starts automatically at login.
+- Detects a Lunar AppImage update by comparing the official file's SHA-256 with `~/.local/share/lunarclient-patched/app/.lunar-offline-source.sha256`.
+- On update, extracts the new AppImage into a temporary directory, applies the Electron fuse + `app.asar` patch, validates both patches, then swaps it in atomically. If the new Electron fuse or `main.js` layout changed, it keeps the working old copy and reports `NOT READY` instead of installing a broken launcher. The previous copy is kept at `~/.local/share/lunarclient-patched/app.bak-before-update`.
+- Restores the `~/.local/bin/lunarclient` wrapper, `~/.local/share/applications/lunarclient.desktop`, and `~/.config/autostart/lunarclient.desktop` if Lunar's official AppImage overwrote them.
+- Repairs the offline game config: restores missing auth agent, truststore, or `hostfix.so`; compiles `hostfix.so` for `127.0.0.1` if missing; refreshes the 13-day dummy token before expiry; disables `prometheus-*.jar`; and updates `1.8`/`26.x` rows in `profiles.db` with agent, truststore, offline username, and `LD_PRELOAD`.
+- Checks `/etc/hosts` has no Lunar/Mojang localhost mappings, Tailscale is up, backend port 443 is listening, and the `1.8.9` / `26.x` profile config is valid. It exits nonzero with `NOT READY` if anything still needs attention.
+- Backend state is stored in `~/.local/state/lunar-offline-backend/record.txt`; service logs are available with `journalctl --user -u lunar-offline-backend.service`.
+
+On Windows, rerun `windows\Setup-LunarClient.ps1` after a Lunar update if the launcher patch needs reapplying.
+
 Rerun setup when:
 
-- The dummy account expires after about 13 days and Lunar removes it.
 - You change username or backend IP.
 - You add another server hostname.
-- You updated/reinstalled Lunar Client and need the launcher patch again.
+- `lunar-fix` reports `NOT READY` for a launcher or profile issue that needs fresh setup.
 
 Rerunning setup does not reset backend state while the backend stays running. Restarting the backend resets friends, outfits and equipped cosmetics.
 
@@ -334,6 +364,7 @@ windows/
   Setup-LunarClient.ps1           Windows client setup + launcher patch
 linux/
   Setup-LunarClient.sh            Linux client setup + launcher patch
+  Fix-LunarOffline.sh             one-command repair/status/update helper (`lunar-fix`)
   hostfix.c                       game-only LD_PRELOAD getaddrinfo override
 tools/
   patch_launcher.py               Linux Electron fuse + app.asar patcher

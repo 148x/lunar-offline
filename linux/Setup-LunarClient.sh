@@ -355,3 +355,9 @@ PY
 if [[ -n "${EXTRA_HOSTS[*]:-}" ]]; then
     echo "Extra server hostnames were noted for documentation only; Linux game traffic is not restricted by hosts, so normal DNS already resolves them."
 fi
+
+mkdir -p "$HOME/.local/bin"
+chmod +x "$ROOT/linux/Fix-LunarOffline.sh"
+ln -sfn "$ROOT/linux/Fix-LunarOffline.sh" "$HOME/.local/bin/lunar-fix"
+echo "Repair helper installed: ~/.local/bin/lunar-fix"
+echo "Run it before Lunar Client (starts backend, repairs launcher/config, verifies setup)."
