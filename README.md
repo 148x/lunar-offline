@@ -340,6 +340,14 @@ Check `/etc/hosts` and remove any Lunar/Mojang mapping to `127.0.0.1` (see warni
 - Launch Lunar Client once and create/run a `1.8.9` or `26.x` profile, close it, then rerun setup.
 - Linux output prints the JVM arguments; Windows prints them so you can paste them into Edit Profile -> JVM Arguments.
 
+### Log says `Setting user: Player`
+
+Minecraft prints `Setting user: Player` during vanilla bootstrap before Lunar applies the offline session. Once initialization finishes, Lunar prints `[LC] Setting user: <username>` and the patched agent supplies the offline UUID. If `[LC] Setting user:` never appears, startup is still stuck or crashed.
+
+### Game stuck on `Finalizing...`
+
+Run `lunar-fix play` (Linux) or `Play-Lunar.bat` (Windows). The repair refreshes the embedded agent jar and removes `-Dlunar.offline.debugLog` from profiles: the old per-class debug logging could deadlock Forge initialization. Do not set `-Dlunar.offline.debugLog` on the game profile.
+
 ### Cosmetics/friends do not sync
 
 - Both players must connect to the same backend IP.

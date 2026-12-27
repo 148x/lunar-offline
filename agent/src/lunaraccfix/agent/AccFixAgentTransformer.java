@@ -1,9 +1,5 @@
 package lunaraccfix.agent;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.security.ProtectionDomain;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
@@ -25,30 +21,17 @@ public class AccFixAgentTransformer implements java.lang.instrument.ClassFileTra
         }
         String norm = className.replace('.', '/');
         try {
-            debug("seen " + className + " len=" + classfileBuffer.length);
             if (ACCOUNT.equals(norm)) {
                 return patchAccount(classfileBuffer);
             }
             if (PAYLOAD.equals(norm)) {
                 return patchPayload(classfileBuffer);
             }
-        } catch (Throwable t) {
-            t.printStackTrace();
+            // Never log or load classes here: class loading inside transform can deadlock startup.
+        } catch (Throwable ignored) {
+            // Keep transformer failures from interrupting class loading.
         }
         return null;
-    }
-
-    private static void debug(String message) {
-        String target = System.getProperty("lunar.offline.debugLog");
-        if (target == null || target.trim().isEmpty()) {
-            return;
-        }
-        try {
-            Files.writeString(Path.of(target), "AGENT " + message + System.lineSeparator(), StandardCharsets.UTF_8,
-                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        } catch (Exception ignored) {
-            // debugging must never break startup
-        }
     }
 
     private byte[] patchAccount(byte[] basicClass) {
@@ -82,7 +65,6 @@ public class AccFixAgentTransformer implements java.lang.instrument.ClassFileTra
             }
         }
         if (!changed) return null;
-        debug("patched account methods");
         ClassWriter cw = new ClassWriter(0);
         cn.accept(cw);
         return cw.toByteArray();
@@ -108,7 +90,6 @@ public class AccFixAgentTransformer implements java.lang.instrument.ClassFileTra
             }
         }
         if (!changed) return null;
-        debug("patched payload method");
         ClassWriter cw = new ClassWriter(0);
         cn.accept(cw);
         return cw.toByteArray();

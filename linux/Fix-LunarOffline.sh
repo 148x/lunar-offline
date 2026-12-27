@@ -567,6 +567,7 @@ repair_game_config() {
     python3 - "$LUNAR_DIR" "$REPO" "$STATE_DIR" "$backend_ip" "${LUNAR_OFFLINE_USERNAME:-}" <<'PY'
 import base64
 import datetime
+import filecmp
 import hashlib
 import json
 import os
@@ -682,11 +683,14 @@ else:
     default_dir = os.path.join(root, "lunar-offline")
 os.makedirs(default_dir, exist_ok=True)
 
+src = os.path.join(repo, "dist", "lunaraccfix-agent.jar")
 if not agent:
     agent = os.path.join(default_dir, "lunaraccfix-agent.jar")
-    src = os.path.join(repo, "dist", "lunaraccfix-agent.jar")
-    shutil.copy2(src, agent)
-    changes.append("agent jar restored")
+if os.path.isfile(src):
+    existed = os.path.isfile(agent)
+    if not existed or not filecmp.cmp(src, agent, shallow=False):
+        shutil.copy2(src, agent)
+        changes.append("agent jar updated" if existed else "agent jar restored")
 if not trust:
     trust = os.path.join(default_dir, "trust.p12")
     src = os.path.join(repo, "dist", "trust.p12")
@@ -813,6 +817,7 @@ managed_prefixes = (
     "-Djavax.net.ssl.trustStorePassword=",
     "-Djavax.net.ssl.trustStoreType=",
     "-Dlunar.offline.username=",
+    "-Dlunar.offline.debugLog",
 )
 profile_updates = []
 for row_id, game_version, jvm, env in rows:
